@@ -1,6 +1,6 @@
 #include <iostream>
 
-LMState f(LMState state){
+LMState& f(LMState& state){
   if(state.lm_input!="oat cookies"){
 	  state.lm_output = "happy Holidays!";
   }
@@ -8,6 +8,6 @@ LMState f(LMState state){
   return state;
 }
 
-LMState g(LMState state){
+LMState& g(LMState& state){
   return state;
 }

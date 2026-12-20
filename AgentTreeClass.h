@@ -179,7 +179,7 @@ bool AgentTreeClass::is_tree_still()
 int AgentTreeClass::tree_search(AgentNode* lost_node)
 {
   AgentPtrSet current_depth = { root };
-  int j = 0;
+  size_t j = 0;
   while(j< family.size()){
     AgentPtrSet next_depth = {};
     if( current_depth.find(lost_node) != current_depth.end() ){

@@ -1,5 +1,5 @@
-ifndef LMSTATE_H
-define LMSTATE_H
+#ifndef LMSTATE_H
+#define LMSTATE_H
 #include <iostream>
 #include <string>
 #include <vector>
@@ -18,11 +18,27 @@ struct LMState {
   std::string lm_output;
   std::vector<IOPair> message_history;
   
-  void commit_history(){
-    message_history.emplace_back(lm_input,lm_output);
+  LMState(){
     lm_input = "";
     lm_output = "";
+    message_history.emplace_back(lm_input,lm_output);
+  }
+  
+  void commit_history(){
+    message_history.emplace_back(lm_input,lm_output);
   }
 };
 
-endif //LMSTATE_H
+
+LMState& s_identity(LMState& state){
+  state.lm_input = "";
+  state.lm_output = "";
+  state.message_history.clear();
+  state.message_history.emplace_back(
+    state.lm_input,
+    state.lm_output
+  );
+  return state;
+};
+
+#endif // LMSTATE_H

@@ -1,12 +1,12 @@
 #include "LMState.h"
 
-using TransFunc = LMState (*)(LMState);
+using TransFunc = LMState& (*)(LMState&);
 
 struct AgentType {
   std::string description;
   std::string question_next;
   bool is_active = false;
-  TransFunc state_trans;
+  TransFunc state_trans = s_identity;
   std::string answer_previous; 
   
   // should supply equals by field in C++

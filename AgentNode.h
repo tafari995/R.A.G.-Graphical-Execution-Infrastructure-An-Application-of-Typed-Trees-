@@ -32,7 +32,7 @@ class AgentNode {
     const std::string& description() const;
     const std::string& q_next() const;
     const std::string& a_prev() const;
-    const bool is_active() const;
+    bool is_active() const;
 };
 
 
@@ -69,7 +69,7 @@ const std::string& AgentNode::q_next() const
 
 
 
-const bool AgentNode::is_active() const
+bool AgentNode::is_active() const
 {
   return value.is_active;
 };
