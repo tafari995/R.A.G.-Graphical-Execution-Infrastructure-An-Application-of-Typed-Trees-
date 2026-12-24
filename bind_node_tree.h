@@ -43,6 +43,58 @@
 
 namespace agent_bind {
 
+// A TreeResult becomes a plain dict, so Python and later FastAPI can pass it
+// on without parsing printed text:
+//   {"ok": True, "error": "none", "message": "ok", "depth": 2}
+//   {"ok": False, "error": "still_a_parent", "message": "..."}
+// "depth" is present only when tree_search finds the node.
+inline std::string tree_error_name(TreeError e)
+{
+    switch( e ){
+        case TreeError::None:           return "none";
+        case TreeError::StillAParent:   return "still_a_parent";
+        case TreeError::ParentNotFound: return "parent_not_found";
+        case TreeError::ChildNotFound:  return "child_not_found";
+        case TreeError::NotInFamily:    return "not_in_family";
+        case TreeError::NotConnected:   return "not_connected";
+        case TreeError::NotFound:       return "not_found";
+    }
+    return "unknown";
+}
+
+inline std::string tree_error_message(TreeError e)
+{
+    switch( e ){
+        case TreeError::None:
+            return "ok";
+        case TreeError::StillAParent:
+            return "That node still has children. Remove its children first.";
+        case TreeError::ParentNotFound:
+            return "The parent node is not in the tree.";
+        case TreeError::ChildNotFound:
+            return "That child is not attached to the parent.";
+        case TreeError::NotInFamily:
+            return "That node is not in the family of nodes.";
+        case TreeError::NotConnected:
+            return "That node is not connected to the root.";
+        case TreeError::NotFound:
+            return "That node was not found in the tree.";
+    }
+    return "unknown error";
+}
+
+inline py::dict tree_result_to_py(const TreeResult& r)
+{
+    py::dict d;
+    d["ok"] = r.ok();
+    d["error"] = tree_error_name(r.error);
+    d["message"] = tree_error_message(r.error);
+    if( r.depth >= 0 ){
+        d["depth"] = r.depth;
+    }
+    return d;
+}
+
 inline void bind_node_tree(py::module_& m)
 {
     // ---------------------------------------------------------- AgentNode
@@ -94,18 +146,26 @@ inline void bind_node_tree(py::module_& m)
              py::arg("parent").none(false), py::arg("baby").none(false),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>())
 
-        .def("abort_child", &AgentTreeClass::abort_child,
-             py::arg("parent").none(false), py::arg("baby").none(false))
+        .def("abort_child",
+             [](AgentTreeClass& t, AgentNode* parent, AgentNode* baby) {
+                 return tree_result_to_py(t.abort_child(parent, baby));
+             },
+             py::arg("parent").none(false), py::arg("baby").none(false),
+             "Detach `baby` from `parent`. Returns a dict with ok, error and "
+             "message.")
 
         .def("is_tree_still", &AgentTreeClass::is_tree_still,
              py::call_guard<Redirect>(),
              "Sanity check: True if child sets are disjoint and the family is "
              "fully accounted for.")
 
-        .def("tree_search", &AgentTreeClass::tree_search,
+        .def("tree_search",
+             [](AgentTreeClass& t, AgentNode* lost_node) {
+                 return tree_result_to_py(t.tree_search(lost_node));
+             },
              py::arg("lost_node").none(false),
-             py::call_guard<Redirect>(),
-             "Depth of `lost_node` below the root, or -1 if it isn't found.")
+             "Find the depth of `lost_node` below the root. Returns a dict with "
+             "ok, error and message; on success it also has `depth`.")
 
         .def("foliate_to", &AgentTreeClass::foliate_to,
              py::arg("lost_node").none(false), py::return_value_policy::reference,
@@ -117,11 +177,14 @@ inline void bind_node_tree(py::module_& m)
              py::arg("lost_node").none(false), py::return_value_policy::reference,
              "[lost_node, parent, ..., root]; empty list if not found.")
 
-        .def("rotate_to", &AgentTreeClass::rotate_to,
+        .def("rotate_to",
+             [](AgentTreeClass& t, AgentNode* lost_node) {
+                 return tree_result_to_py(t.rotate_to(lost_node));
+             },
              py::arg("lost_node").none(false),
              py::keep_alive<1, 2>(),
-             py::call_guard<Redirect>(),
-             "Re-root the tree at `lost_node`.");
+             "Re-root the tree at `lost_node`. Returns a dict with ok, error "
+             "and message.");
 }
 
 }  // namespace agent_bind

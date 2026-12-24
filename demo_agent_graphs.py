@@ -199,7 +199,13 @@ print("family:", names(tree.get_full_family()))
 
 section("is_tree_still / tree_search")
 assert tree.is_tree_still() is True
-assert tree.tree_search(editor) == 2
+res = tree.tree_search(editor)
+print("tree_search(editor):", res)
+assert res["ok"] is True and res["error"] == "none" and res["depth"] == 2
+stranger = AgentNode(AgentType(description="stranger"))
+res = tree.tree_search(stranger)
+print("tree_search(stranger):", res)
+assert res["ok"] is False and res["error"] == "not_found" and "depth" not in res
 
 section("foliate_to / get_ancestry")
 levels = tree.foliate_to(searcher)
@@ -211,10 +217,18 @@ assert lineage == [searcher, researcher, planner]
 assert tree.get_ancestry(AgentNode(AgentType(description="stranger"))) == []
 
 section("abort_child")
-tree.abort_child(writer, editor)
+res = tree.abort_child(writer, editor)
+print("abort_child(writer, editor):", res)
+assert res["ok"] is True and res["error"] == "none"
 assert names(tree.get_ch(writer)) == []
 tree.insert_child(writer, editor)
 assert names(tree.get_ch(writer)) == ["editor"]
+
+# A parent cannot be aborted while it still has children.
+res = tree.abort_child(planner, researcher)
+print("abort_child(planner, researcher):", res)
+assert res["ok"] is False and res["error"] == "still_a_parent"
+assert names(tree.get_ch(planner)) == ["researcher", "writer"]
 
 # is_active is not part of the hash, so toggling it leaves the tree intact:
 researcher.v().is_active = True
@@ -222,12 +236,19 @@ assert tree.is_parent(researcher)
 researcher.v().is_active = False
 
 section("rotate_to: make searcher the new root")
-tree.rotate_to(searcher)
+res = tree.rotate_to(stranger)
+print("rotate_to(stranger):", res)
+assert res["ok"] is False and res["error"] == "not_in_family"
+
+res = tree.rotate_to(searcher)
+print("rotate_to(searcher):", res)
+assert res["ok"] is True and res["error"] == "none"
 tree.tree_print()
 assert names(tree.get_ch(searcher)) == ["researcher"]
 assert names(tree.get_ch(researcher)) == ["planner"]
 assert names(tree.get_ch(planner)) == ["writer"]
-assert tree.tree_search(editor) == 4
+res = tree.tree_search(editor)
+assert res["ok"] is True and res["depth"] == 4
 assert tree.is_tree_still() is True
 
 print("\nAll checks passed.")

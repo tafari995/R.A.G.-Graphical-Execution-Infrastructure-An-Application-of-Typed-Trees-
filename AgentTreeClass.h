@@ -17,6 +17,26 @@ struct AncestorSaver
 };
 
 
+enum class TreeError
+{
+  None,
+  StillAParent,
+  ParentNotFound,
+  ChildNotFound,
+  NotInFamily,
+  NotConnected,
+  NotFound
+};
+
+
+struct TreeResult
+{
+  TreeError error = TreeError::None;
+  int depth = -1;               // set by tree_search on success
+  bool ok() const { return error == TreeError::None; }
+};
+
+
 class AgentTreeClass
 {
   private:
@@ -32,13 +52,13 @@ class AgentTreeClass
     const AgentPtrSet& get_ch(AgentNode* n) const;
     bool is_parent(AgentNode* n) const;
     void insert_child(AgentNode* parent, AgentNode* baby);
-    void abort_child(AgentNode* parent, AgentNode* baby);
+    TreeResult abort_child(AgentNode* parent, AgentNode* baby);
     bool is_tree_still();
-    int tree_search(AgentNode* lost_node);
+    TreeResult tree_search(AgentNode* lost_node);
     PtrSetVector foliate_to(AgentNode* lost_node);
     AncestorSaver get_ancestry(AgentNode* lost_node);
     std::vector<AgentNode*> get_ancestry_vector(AgentNode* lost_node);
-    void rotate_to(AgentNode* lost_node);
+    TreeResult rotate_to(AgentNode* lost_node);
 };
 
 
@@ -110,21 +130,24 @@ void AgentTreeClass::insert_child(AgentNode* parent, AgentNode* baby)
 
 
 
-void AgentTreeClass::abort_child(AgentNode* parent, AgentNode* baby)
+TreeResult AgentTreeClass::abort_child(AgentNode* parent, AgentNode* baby)
 {
   if( is_parent(baby) ){
-    cout << "sorry, can't abort child; it is still a parent!" << endl;
-    return;
+    return { TreeError::StillAParent };
   }
   auto it = tree.find(parent);
-  if( it == tree.end() || it->second.erase(baby) == 0 ){
-    return;
+  if( it == tree.end() ){
+    return { TreeError::ParentNotFound };
+  }
+  if( it->second.erase(baby) == 0 ){
+    return { TreeError::ChildNotFound };
   }
   family.erase(baby);
   tree.erase(baby);              // drop baby's empty child set, if it has one
   if( it->second.empty() ){
     tree.erase(it);              // parent is a leaf now
   }
+  return { TreeError::None };
 };
 
 
@@ -160,27 +183,22 @@ bool AgentTreeClass::is_tree_still()
 
 
 
-int AgentTreeClass::tree_search(AgentNode* lost_node)
+TreeResult AgentTreeClass::tree_search(AgentNode* lost_node)
 {
   AgentPtrSet current_depth = { root };
   size_t j = 0;
   while(j< family.size()){
-    AgentPtrSet next_depth = {};
     if( current_depth.find(lost_node) != current_depth.end() ){
-      cout << "We found the node we sought, with ( ";
-      lost_node -> node_print();
-      cout << " ) at depth " << j << endl;
-      return j;
+      return { TreeError::None, static_cast<int>(j) };
     }
-    else{
-      for(const auto& n : current_depth){
-        union_rep1(next_depth, get_ch(n));
-      }
+    AgentPtrSet next_depth = {};
+    for(const auto& n : current_depth){
+      union_rep1(next_depth, get_ch(n));
     }
     current_depth = next_depth;
     j+=1;
   }
-  return -1;
+  return { TreeError::NotFound };
 }
 
 
@@ -264,22 +282,17 @@ std::vector<AgentNode*> AgentTreeClass::get_ancestry_vector(AgentNode* lost_node
 
 
 
-void AgentTreeClass::rotate_to(AgentNode* lost_node)
+TreeResult AgentTreeClass::rotate_to(AgentNode* lost_node)
 {
   if( family.find(lost_node) == family.end() ){
-    cout << "lost_node is not in the family of nodes! \n";
-    return;
+    return { TreeError::NotInFamily };
   }
   AncestorSaver ancestry = get_ancestry(lost_node);
   if( ancestry.lineage == nullptr ){
-    cout << "lost_node is not connected to the root! \n";
-    return;
+    return { TreeError::NotConnected };
   }
   AgentNode** lineage = ancestry.lineage;
   for(size_t j=0; j+1<ancestry.gen_counter; j++){
-    cout << "changing the parent of " << endl;
-    lineage[j+1] -> node_print();
-    cout << endl;
     tree[lineage[j+1]].erase(lineage[j]);
     tree[lineage[j]].insert(lineage[j+1]);
   }
@@ -289,8 +302,8 @@ void AgentTreeClass::rotate_to(AgentNode* lost_node)
   if( it != tree.end() && it->second.empty() ){
     tree.erase(it);              // old root is a leaf now
   }
-  cout << "assigning the new root node! \n" << endl;
   root = lost_node;
+  return { TreeError::None };
 }
 
 
