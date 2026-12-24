@@ -34,7 +34,6 @@ class AgentTreeClass
     void insert_parent(AgentNode* new_parent);
     void insert_child(AgentNode* parent, AgentNode* baby);
     void abort_child(AgentNode* parent, AgentNode* baby);
-    void abort_parent(AgentNode* parent);
     bool is_tree_still();
     int tree_search(AgentNode* lost_node);
     PtrSetVector foliate_to(AgentNode* lost_node);
@@ -97,12 +96,8 @@ const AgentPtrSet& AgentTreeClass::get_ch(AgentNode* n) const
 
 bool AgentTreeClass::is_parent(AgentNode* n) const
 {
-  bool is_parent = false;
   auto it = tree.find(n);
-  if( it == tree.end() ){
-    return is_parent;
-  }
-  return !is_parent; 
+  return it != tree.end() && !it->second.empty();
 }
 
 
@@ -117,29 +112,28 @@ void AgentTreeClass::insert_parent(AgentNode* new_parent)
 
 void AgentTreeClass::insert_child(AgentNode* parent, AgentNode* baby)
 {
+  family.insert(parent);
   family.insert(baby);
-  AgentPtrSet& children = tree[parent];
-  children.insert(baby);
+  tree[parent].insert(baby);
 };
 
 
 
 void AgentTreeClass::abort_child(AgentNode* parent, AgentNode* baby)
 {
-  tree[parent].erase(baby);
-};
-
-
-
-void AgentTreeClass::abort_parent(AgentNode* parent)
-{
-  if( parent != root ){
-    family.erase(parent);
-    tree.erase(parent);
+  if( is_parent(baby) ){
+    cout << "sorry, can't abort child; it is still a parent!" << endl;
+    return;
   }
-  else {
-    cout << "sorry, can't abort parent; she's the root!" << endl;
-  } 
+  auto it = tree.find(parent);
+  if( it == tree.end() || it->second.erase(baby) == 0 ){
+    return;
+  }
+  family.erase(baby);
+  tree.erase(baby);              // drop baby's empty child set, if it has one
+  if( it->second.empty() ){
+    tree.erase(it);              // parent is a leaf now
+  }
 };
 
 
@@ -281,23 +275,29 @@ std::vector<AgentNode*> AgentTreeClass::get_ancestry_vector(AgentNode* lost_node
 
 void AgentTreeClass::rotate_to(AgentNode* lost_node)
 {
-  /*if( family.find(lost_node)!=family.end() ){
+  if( family.find(lost_node) == family.end() ){
     cout << "lost_node is not in the family of nodes! \n";
     return;
-  }*/
-  if( !is_parent(lost_node) ){
-    insert_parent(lost_node);
   }
   AncestorSaver ancestry = get_ancestry(lost_node);
-  AgentNode**& lineage = ancestry.lineage;
+  if( ancestry.lineage == nullptr ){
+    cout << "lost_node is not connected to the root! \n";
+    return;
+  }
+  AgentNode** lineage = ancestry.lineage;
   for(size_t j=0; j+1<ancestry.gen_counter; j++){
     cout << "changing the parent of " << endl;
     lineage[j+1] -> node_print();
     cout << endl;
-    abort_child(lineage[j+1],lineage[j]);
-    insert_child(lineage[j],lineage[j+1]);
+    tree[lineage[j+1]].erase(lineage[j]);
+    tree[lineage[j]].insert(lineage[j+1]);
   }
+  AgentNode* old_root = lineage[ancestry.gen_counter - 1];
   delete[] ancestry.lineage;
+  auto it = tree.find(old_root);
+  if( it != tree.end() && it->second.empty() ){
+    tree.erase(it);              // old root is a leaf now
+  }
   cout << "assigning the new root node! \n" << endl;
   root = lost_node;
 }

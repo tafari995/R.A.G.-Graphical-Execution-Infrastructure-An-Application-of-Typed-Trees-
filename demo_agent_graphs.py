@@ -178,19 +178,12 @@ researcher = make_node("researcher", f)
 writer = make_node("writer", g)
 searcher = make_node("searcher", f)
 editor = make_node("editor", g)
-auditor = make_node("auditor", g)
 
 tree = AgentTreeClass(planner)
 tree.insert_child(planner, researcher)
 tree.insert_child(planner, writer)
 tree.insert_child(researcher, searcher)
 tree.insert_child(writer, editor)
-
-# insert_parent / abort_parent / is_parent
-tree.insert_parent(auditor)
-assert tree.is_parent(auditor)
-tree.abort_parent(auditor)
-assert not tree.is_parent(auditor)
 
 section("tree_print()")
 tree.tree_print()
@@ -217,12 +210,11 @@ print("lineage:", [n.description() for n in lineage])
 assert lineage == [searcher, researcher, planner]
 assert tree.get_ancestry(AgentNode(AgentType(description="stranger"))) == []
 
-section("abort_child, abort_parent on the root")
+section("abort_child")
 tree.abort_child(writer, editor)
 assert names(tree.get_ch(writer)) == []
 tree.insert_child(writer, editor)
 assert names(tree.get_ch(writer)) == ["editor"]
-tree.abort_parent(planner)                      # the root: C++ refuses and says so
 
 # is_active is not part of the hash, so toggling it leaves the tree intact:
 researcher.v().is_active = True

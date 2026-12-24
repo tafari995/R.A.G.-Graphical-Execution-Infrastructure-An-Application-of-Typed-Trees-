@@ -101,11 +101,6 @@ inline void bind_node_tree(py::module_& m)
         .def("abort_child", &AgentTreeClass::abort_child,
              py::arg("parent").none(false), py::arg("baby").none(false))
 
-        .def("abort_parent", &AgentTreeClass::abort_parent,
-             py::arg("parent").none(false),
-             py::call_guard<Redirect>(),
-             "Remove a parent (refuses, with a message, for the root).")
-
         .def("is_tree_still", &AgentTreeClass::is_tree_still,
              py::call_guard<Redirect>(),
              "Sanity check: True if child sets are disjoint and the family is "
