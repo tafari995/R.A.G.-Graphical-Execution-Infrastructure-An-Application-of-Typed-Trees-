@@ -1,3 +1,6 @@
+#ifndef STATETRANSITIONS_H
+#define STATETRANSITIONS_H
+#include "LMState.h"
 #include <iostream>
 
 LMState& f(LMState& state){
@@ -11,3 +14,5 @@ LMState& f(LMState& state){
 LMState& g(LMState& state){
   return state;
 }
+
+#endif // STATETRANSITIONS_H

@@ -33,6 +33,7 @@ class AgentNode {
     const std::string& q_next() const;
     const std::string& a_prev() const;
     bool is_active() const;
+    std::string to_string() const;
 };
 
 
@@ -88,6 +89,13 @@ void AgentNode::node_print() const
   std::cout << "question next: " << q_next() << std::endl;
   std::cout << "answer previous: " << a_prev() << std::endl;
   std::cout << "is active: " << std::boolalpha << is_active() << std::endl;
+}
+
+
+// human-readable one-line summary
+std::string AgentNode::to_string() const
+{
+  return "AgentNode(description=" + quote(description()) + ")";
 }
 
 

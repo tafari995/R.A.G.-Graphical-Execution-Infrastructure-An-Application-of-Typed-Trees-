@@ -3,11 +3,9 @@
 #include "AgentNode.h"
 #include "AgentHelpers.h"
 #include <unordered_map>
-
-
+#include <vector>
 
 using namespace std;
-
 
 using PtrSetVector = std::vector<AgentPtrSet>;
 
@@ -30,9 +28,9 @@ class AgentTreeClass
   public:
     AgentTreeClass(AgentNode* n1);
     AgentPtrSet& get_full_family();
-    const void tree_print() const;
+    void tree_print() const;
     const AgentPtrSet& get_ch(AgentNode* n) const;
-    const bool is_parent(AgentNode* n) const;
+    bool is_parent(AgentNode* n) const;
     void insert_parent(AgentNode* new_parent);
     void insert_child(AgentNode* parent, AgentNode* baby);
     void abort_child(AgentNode* parent, AgentNode* baby);
@@ -41,7 +39,8 @@ class AgentTreeClass
     int tree_search(AgentNode* lost_node);
     PtrSetVector foliate_to(AgentNode* lost_node);
     AncestorSaver get_ancestry(AgentNode* lost_node);
-    void rotate_to(AgentNode*& lost_node);
+    std::vector<AgentNode*> get_ancestry_vector(AgentNode* lost_node);
+    void rotate_to(AgentNode* lost_node);
 };
 
 
@@ -68,7 +67,7 @@ AgentPtrSet& AgentTreeClass::get_full_family()
 
 
 
-const void AgentTreeClass::tree_print() const
+void AgentTreeClass::tree_print() const
 {
   for(const auto& kv : tree){
     cout << "Parent node:" << endl;
@@ -96,7 +95,7 @@ const AgentPtrSet& AgentTreeClass::get_ch(AgentNode* n) const
 
 
 
-const bool AgentTreeClass::is_parent(AgentNode* n) const
+bool AgentTreeClass::is_parent(AgentNode* n) const
 {
   bool is_parent = false;
   auto it = tree.find(n);
@@ -264,7 +263,23 @@ AncestorSaver AgentTreeClass::get_ancestry(AgentNode* lost_node)
 
 
 
-void AgentTreeClass::rotate_to(AgentNode*& lost_node)
+// same lineage as get_ancestry, [lost_node, parent, ..., root], but in a
+// std::vector; frees the raw array that get_ancestry allocates.
+// An empty vector means lost_node was not found.
+std::vector<AgentNode*> AgentTreeClass::get_ancestry_vector(AgentNode* lost_node)
+{
+  AncestorSaver ancestry = get_ancestry(lost_node);
+  std::vector<AgentNode*> lineage;
+  if( ancestry.lineage != nullptr ){
+    lineage.assign(ancestry.lineage, ancestry.lineage + ancestry.gen_counter);
+    delete[] ancestry.lineage;
+  }
+  return lineage;
+}
+
+
+
+void AgentTreeClass::rotate_to(AgentNode* lost_node)
 {
   /*if( family.find(lost_node)!=family.end() ){
     cout << "lost_node is not in the family of nodes! \n";
