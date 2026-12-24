@@ -31,7 +31,6 @@ class AgentTreeClass
     void tree_print() const;
     const AgentPtrSet& get_ch(AgentNode* n) const;
     bool is_parent(AgentNode* n) const;
-    void insert_parent(AgentNode* new_parent);
     void insert_child(AgentNode* parent, AgentNode* baby);
     void abort_child(AgentNode* parent, AgentNode* baby);
     bool is_tree_still();
@@ -99,14 +98,6 @@ bool AgentTreeClass::is_parent(AgentNode* n) const
   auto it = tree.find(n);
   return it != tree.end() && !it->second.empty();
 }
-
-
-
-void AgentTreeClass::insert_parent(AgentNode* new_parent)
-{
-  family.insert(new_parent);
-  tree[new_parent] = {};
-};
 
 
 

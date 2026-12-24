@@ -90,10 +90,6 @@ inline void bind_node_tree(py::module_& m)
              py::arg("node").none(false),
              "True if `node` is a key (parent) in the tree.")
 
-        .def("insert_parent", &AgentTreeClass::insert_parent,
-             py::arg("new_parent").none(false),
-             py::keep_alive<1, 2>())
-
         .def("insert_child", &AgentTreeClass::insert_child,
              py::arg("parent").none(false), py::arg("baby").none(false),
              py::keep_alive<1, 2>(), py::keep_alive<1, 3>())
