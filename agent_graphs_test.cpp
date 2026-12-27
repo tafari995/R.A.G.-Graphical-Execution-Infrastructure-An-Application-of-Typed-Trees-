@@ -2,19 +2,8 @@
 #include "AgentHelpers.h"
 #include "AgentTreeClass.h"
 #include "StateTransitions.h"
-
-
-LMState& do_node(LMState& state, AgentNode* nptr)
-{
-  (nptr -> v()).is_active = true;
-  auto s_t = nptr -> state_trans();
-  state = s_t(state);
-  state.commit_history();
-  IOPair last_logged = state.message_history.back();
-  std::cout << last_logged.output << std::endl;
-  (nptr -> v()).is_active = false;
-  return state;
-}
+#include "ExecutionEngine.h"
+#include <iostream>
 
 
 int main(){
@@ -46,11 +35,7 @@ int main(){
 
   treeobj.insert_child(pn,fn);
   
-  state = do_node(state,fn);
-  //std::cout << state.lm_output << std::endl;
-  state = do_node(state,pn);
-  //std::cout << state.lm_output << std::endl;
-  state = do_node(state,fn);
-  
+  execute_tree(state, treeobj, pn);
+
   return 0;
 }
